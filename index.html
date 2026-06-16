@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🏴‍☠️ 城市寻宝 - NFC文旅打卡</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Serif SC', serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #e8e8e8;
+            overflow-x: hidden;
+        }
+
+        /* 星空背景动画 */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 2s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        /* 顶部标题区 */
+        .header {
+            text-align: center;
+            padding: 30px 0 20px;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+            margin-bottom: 8px;
+            letter-spacing: 4px;
+        }
+
+        .header .subtitle {
+            font-size: 0.85rem;
+            color: #aaa;
+            letter-spacing: 2px;
+        }
+
+        /* 进度条 */
+        .progress-section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,215,0,0.1);
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .progress-header span {
+            font-size: 0.85rem;
+            color: #ccc;
+        }
+
+        .progress-header .badge {
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            color: #1a1a2e;
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ffd700, #ff8c00);
+            border-radius: 4px;
+            transition: width 0.8s ease;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+        }
+
+        /* 线索卡片 */
+        .clue-card {
+            background: linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+            border-radius: 20px;
+            padding: 28px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,215,0,0.15);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .clue-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,215,0,0.03) 0%, transparent 70%);
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .clue-number {
+            display: inline-block;
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            color: #1a1a2e;
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 16px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .clue-title {
+            font-size: 1.1rem;
+            color: #ffd700;
+            margin-bottom: 16px;
+            position: relative;
+            z-index: 1;
+            line-height: 1.6;
+        }
+
+        .clue-content {
+            font-size: 1.15rem;
+            line-height: 2;
+            color: #f0f0f0;
+            position: relative;
+            z-index: 1;
+            padding: 16px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 12px;
+            border-left: 3px solid #ffd700;
+        }
+
+        .clue-content .highlight {
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        /* 打卡按钮 */
+        .checkin-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            border: none;
+            border-radius: 16px;
+            color: #1a1a2e;
+            font-size: 1.1rem;
+            font-weight: bold;
+            font-family: 'Noto Serif SC', serif;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+            position: relative;
+            z-index: 1;
+            letter-spacing: 2px;
+        }
+
+        .checkin-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 215, 0, 0.4);
+        }
+
+        .checkin-btn:active {
+            transform: translateY(0);
+        }
+
+        .checkin-btn:disabled {
+            background: #555;
+            color: #888;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* 成功提示 */
+        .success-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .success-overlay.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .success-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            animation: bounce 0.6s ease;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+        }
+
+        .success-title {
+            font-size: 1.5rem;
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+
+        .success-code {
+            font-size: 2rem;
+            color: #fff;
+            background: rgba(255,215,0,0.15);
+            padding: 12px 30px;
+            border-radius: 12px;
+            border: 2px solid #ffd700;
+            margin: 15px 0;
+            font-family: monospace;
+            letter-spacing: 4px;
+        }
+
+        .success-next {
+            color: #aaa;
+            font-size: 0.9rem;
+            margin-top: 20px;
+            text-align: center;
+            line-height: 1.8;
+            max-width: 300px;
+        }
+
+        .close-btn {
+            margin-top: 30px;
+            padding: 12px 40px;
+            background: transparent;
+            border: 2px solid #ffd700;
+            color: #ffd700;
+            border-radius: 30px;
+            font-size: 1rem;
+            font-family: 'Noto Serif SC', serif;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .close-btn:hover {
+            background: #ffd700;
+            color: #1a1a2e;
+        }
+
+        /* 底部信息 */
+        .footer {
+            text-align: center;
+            padding: 30px 0;
+            color: #666;
+            font-size: 0.75rem;
+        }
+
+        .footer .nfc-icon {
+            font-size: 2rem;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        /* 提示条 */
+        .hint-bar {
+            background: rgba(255, 100, 100, 0.1);
+            border: 1px solid rgba(255, 100, 100, 0.2);
+            border-radius: 12px;
+            padding: 14px 18px;
+            margin-bottom: 16px;
+            font-size: 0.85rem;
+            color: #ff9999;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .hint-bar .icon {
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        /* 已完成标记 */
+        .completed-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(0, 200, 100, 0.15);
+            color: #00c864;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin-bottom: 12px;
+            border: 1px solid rgba(0, 200, 100, 0.2);
+        }
+
+        /* 路线地图示意 */
+        .route-preview {
+            background: rgba(255,255,255,0.03);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .route-preview h3 {
+            font-size: 0.9rem;
+            color: #ffd700;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .route-dots {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .route-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.15);
+            border: 2px solid rgba(255,255,255,0.2);
+            transition: all 0.5s ease;
+        }
+
+        .route-dot.active {
+            background: #ffd700;
+            border-color: #ffd700;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+
+        .route-dot.completed {
+            background: #00c864;
+            border-color: #00c864;
+        }
+
+        .route-line {
+            width: 30px;
+            height: 2px;
+            background: rgba(255,255,255,0.1);
+        }
+
+        /* 响应式 */
+        @media (max-width: 400px) {
+            .header h1 { font-size: 1.5rem; }
+            .clue-content { font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 星空背景 -->
+    <div class="stars" id="stars"></div>
+
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <h1>🏴‍☠️ 城市寻宝</h1>
+            <div class="subtitle">NFC文旅打卡探索之旅</div>
+        </div>
+
+        <!-- 进度 -->
+        <div class="progress-section">
+            <div class="progress-header">
+                <span>探索进度</span>
+                <span class="badge" id="progressText">0 / 5</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- 路线预览 -->
+        <div class="route-preview">
+            <h3>📍 探索路线</h3>
+            <div class="route-dots" id="routeDots">
+                <div class="route-dot" data-index="0"></div>
+                <div class="route-line"></div>
+                <div class="route-dot" data-index="1"></div>
+                <div class="route-line"></div>
+                <div class="route-dot" data-index="2"></div>
+                <div class="route-line"></div>
+                <div class="route-dot" data-index="3"></div>
+                <div class="route-line"></div>
+                <div class="route-dot" data-index="4"></div>
+            </div>
+        </div>
+
+        <!-- 提示条 -->
+        <div class="hint-bar">
+            <span class="icon">📱</span>
+            <span>请将手机靠近NFC标签，或点击下方按钮手动打卡</span>
+        </div>
+
+        <!-- 线索卡片 -->
+        <div class="clue-card">
+            <div class="clue-number" id="clueNumber">线索 #1</div>
+            <div class="clue-title" id="clueTitle">启程 · 寻找白色战士</div>
+            <div class="clue-content" id="clueContent">
+                <span class="highlight">8-505</span>中，有一位<span class="highlight">抵御热浪的白色战士</span>，
+                在他的侧边，藏匿着秘密。
+            </div>
+            <button class="checkin-btn" id="checkinBtn" onclick="handleCheckin()">
+                ✨ 完成打卡
+            </button>
+        </div>
+
+        <!-- 底部 -->
+        <div class="footer">
+            <span class="nfc-icon">📡</span>
+            宁波大学 · 创新思维与创造技法<br>
+            基于NFC的城市文旅寻宝打卡平台
+        </div>
+    </div>
+
+    <!-- 成功弹窗 -->
+    <div class="success-overlay" id="successOverlay">
+        <div class="success-icon">🎉</div>
+        <div class="success-title">打卡成功！</div>
+        <div class="success-code" id="successCode">NBU-001</div>
+        <div class="success-next" id="successNext">
+            恭喜你找到了第一个宝藏！<br>
+            请继续寻找下一个线索...
+        </div>
+        <button class="close-btn" onclick="closeSuccess()">继续探索</button>
+    </div>
+
+    <script>
+        // ========== 线索配置 ==========
+        const clues = [
+            {
+                id: 1,
+                title: "启程 · 寻找白色战士",
+                content: `<span class="highlight">8-505</span>中，有一位<span class="highlight">抵御热浪的白色战士</span>，在他的侧边，藏匿着秘密。`,
+                hint: "白色战士 = 空调/风扇/冰箱等白色制冷设备",
+                nextClue: "下一站：寻找那位守护知识殿堂的沉默巨人...",
+                codePrefix: "NBU"
+            },
+            {
+                id: 2,
+                title: "进阶 · 沉默的巨人",
+                content: `在知识的殿堂里，有一位<span class="highlight">沉默的巨人</span>，他日夜守护着万卷藏书。在他脚下第三块地砖的缝隙中，藏着通往下一站的钥匙。`,
+                hint: "沉默的巨人 = 图书馆的书架/雕塑",
+                nextClue: "下一站：寻找那位见证百年风雨的时光老人...",
+                codePrefix: "NBU"
+            },
+            {
+                id: 3,
+                title: "深入 · 时光老人",
+                content: `校园中最年长的<span class="highlight">时光老人</span>，他的年轮记录着百年的风雨。在他最粗壮的臂膀上，悬挂着下一个秘密。`,
+                hint: "时光老人 = 校园中最古老的树木",
+                nextClue: "下一站：寻找那位在夜晚点亮希望的引路人...",
+                codePrefix: "NBU"
+            },
+            {
+                id: 4,
+                title: "探寻 · 夜之引路者",
+                content: `当夜幕降临，<span class="highlight">引路人</span>便会亮起温暖的光芒。在食堂门口那位 tallest 的朋友脚下，埋藏着倒数第二个宝藏。`,
+                hint: "引路人 = 路灯/灯柱",
+                nextClue: "最后一站：寻找那位每天迎接第一缕阳光的守望者...",
+                codePrefix: "NBU"
+            },
+            {
+                id: 5,
+                title: "终章 · 黎明守望者",
+                content: `每天清晨，<span class="highlight">守望者</span>第一个迎接阳光。在他身后的石阶上，刻着最终的秘密——你已完成全部探索！`,
+                hint: "守望者 = 校门/标志性建筑/旗杆",
+                nextClue: "🎊 恭喜你完成了全部探索！",
+                codePrefix: "NBU",
+                isFinal: true
+            }
+        ];
+
+        // ========== 初始化 ==========
+        let currentClueIndex = 0;
+        let completedClues = [];
+
+        function init() {
+            // 创建星空
+            createStars();
+
+            // 从URL参数获取当前线索
+            const urlParams = new URLSearchParams(window.location.search);
+            const clueId = urlParams.get('id');
+            if (clueId) {
+                const index = clues.findIndex(c => c.id == clueId);
+                if (index !== -1) currentClueIndex = index;
+            }
+
+            // 从localStorage读取进度
+            const saved = localStorage.getItem('treasureHuntProgress');
+            if (saved) {
+                completedClues = JSON.parse(saved);
+            }
+
+            updateUI();
+        }
+
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            for (let i = 0; i < 50; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 2 + 's';
+                star.style.opacity = Math.random() * 0.7 + 0.3;
+                starsContainer.appendChild(star);
+            }
+        }
+
+        // ========== 更新UI ==========
+        function updateUI() {
+            const clue = clues[currentClueIndex];
+            const isCompleted = completedClues.includes(clue.id);
+
+            // 更新线索内容
+            document.getElementById('clueNumber').textContent = `线索 #${clue.id}`;
+            document.getElementById('clueTitle').textContent = clue.title;
+            document.getElementById('clueContent').innerHTML = clue.content;
+
+            // 更新按钮状态
+            const btn = document.getElementById('checkinBtn');
+            if (isCompleted) {
+                btn.textContent = '✅ 已完成打卡';
+                btn.disabled = true;
+            } else {
+                btn.textContent = '✨ 完成打卡';
+                btn.disabled = false;
+            }
+
+            // 更新进度
+            const total = clues.length;
+            const completed = completedClues.length;
+            const percent = (completed / total) * 100;
+            document.getElementById('progressText').textContent = `${completed} / ${total}`;
+            document.getElementById('progressBar').style.width = percent + '%';
+
+            // 更新路线点
+            document.querySelectorAll('.route-dot').forEach((dot, idx) => {
+                dot.classList.remove('active', 'completed');
+                if (completedClues.includes(idx + 1)) {
+                    dot.classList.add('completed');
+                } else if (idx === currentClueIndex) {
+                    dot.classList.add('active');
+                }
+            });
+        }
+
+        // ========== 打卡处理 ==========
+        function handleCheckin() {
+            const clue = clues[currentClueIndex];
+
+            if (completedClues.includes(clue.id)) {
+                alert('该点位已打卡！');
+                return;
+            }
+
+            // 记录打卡
+            completedClues.push(clue.id);
+            localStorage.setItem('treasureHuntProgress', JSON.stringify(completedClues));
+
+            // 生成唯一编号
+            const timestamp = Date.now().toString(36).toUpperCase().slice(-4);
+            const code = `${clue.codePrefix}-${String(clue.id).padStart(3, '0')}-${timestamp}`;
+
+            // 显示成功弹窗
+            document.getElementById('successCode').textContent = code;
+
+            let nextText = clue.nextClue;
+            if (clue.isFinal) {
+                nextText = `🎊 恭喜你完成了全部探索！<br>你的专属编号：${code}<br>凭此编号可领取限定周边！`;
+                document.querySelector('.success-overlay .success-icon').textContent = '🏆';
+                document.querySelector('.success-title').textContent = '探索完成！';
+            }
+            document.getElementById('successNext').innerHTML = nextText;
+
+            document.getElementById('successOverlay').classList.add('active');
+
+            updateUI();
+        }
+
+        function closeSuccess() {
+            document.getElementById('successOverlay').classList.remove('active');
+
+            // 如果不是最后一关，自动跳转到下一关
+            if (currentClueIndex < clues.length - 1 && !clues[currentClueIndex].isFinal) {
+                currentClueIndex++;
+                // 更新URL（模拟NFC跳转）
+                const newUrl = new URL(window.location);
+                newUrl.searchParams.set('id', clues[currentClueIndex].id);
+                window.history.replaceState({}, '', newUrl);
+                updateUI();
+            }
+        }
+
+        // ========== NFC读取模拟 ==========
+        // 实际使用时，NFC标签写入的URL会带id参数
+        // 例如: https://your-domain.com/?id=1
+        // 手机触碰后自动打开浏览器访问该URL
+
+        // 页面加载时初始化
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
